@@ -1,0 +1,18 @@
+{
+  "name": "@soroprotocol/sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for interacting with SoroProtocol payment streaming contracts.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build":          "tsc",
+    "test":           "jest",
+    "test:coverage":  "jest --coverage",
+    "lint":           "eslint src --ext .ts",
+    "examples":       "ts-node examples/"
+  },
+  "license": "MIT",
+  "keywords": ["stellar", "soroban", "streaming", "payments", "defi"],
+  "repository": { "type": "git", "url": "https://github.com/SoroProtocol/sdk" }
+}
