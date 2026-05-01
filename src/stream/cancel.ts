@@ -1,8 +1,7 @@
-import { Contract, TransactionBuilder, SorobanRpc } from '@stellar/stellar-sdk';
-import { buildSorobanRpcServer } from '../stellar/network';
-import { simulateTx, sendWithRetry } from '../stellar/rpc';
+import { nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { invokeContract } from '../stellar/invoke';
 import type { ClientConfig, TxResult } from '../types';
-import { DEFAULT_FEE } from '../constants';
+import { assertStellarAddress } from '../utils/validate';
 
 export interface CancelResult {
   toRecipient: bigint;
@@ -11,28 +10,30 @@ export interface CancelResult {
 }
 
 export async function cancelStream(
-  config: ClientConfig,
+  config:   ClientConfig,
   streamId: bigint,
-  sender: string,
-  signTx: (xdr: string) => Promise<string>,
+  sender:   string,
+  signTx:   (xdr: string) => Promise<string>,
 ): Promise<CancelResult> {
-  const server   = buildSorobanRpcServer(config.network, config.rpcUrl);
-  const account  = await server.getAccount(sender);
-  const contract = new Contract(config.contractId);
+  assertStellarAddress(sender, 'sender');
 
-  const tx = new TransactionBuilder(account, { fee: DEFAULT_FEE })
-    .addOperation(contract.call('cancel', /* streamId */))
-    .setTimeout(30)
-    .build();
+  const { result, tx } = await invokeContract({
+    network:    config.network,
+    rpcUrl:     config.rpcUrl,
+    contractId: config.contractId,
+    method:     'cancel',
+    args: [
+      nativeToScVal(streamId, { type: 'u64' }),
+    ],
+    caller: sender,
+    signTx,
+  });
 
-  const sim      = await simulateTx(server, tx);
-  const prepared = SorobanRpc.assembleTransaction(tx, sim).build();
-  const signed   = await signTx(prepared.toXDR());
-  const result   = await sendWithRetry(server, signed);
-
+  // Contract returns a tuple (i128, i128) — (to_recipient, to_sender)
+  const returnVal = scValToNative(result.returnValue) as [bigint, bigint];
   return {
-    toRecipient: 0n,
-    toSender:    0n,
-    tx: { txHash: result.latestLedger.toString(), ledger: result.latestLedger, success: true },
+    toRecipient: returnVal[0],
+    toSender:    returnVal[1],
+    tx,
   };
 }

@@ -1,33 +1,40 @@
-import { Contract, TransactionBuilder, SorobanRpc } from '@stellar/stellar-sdk';
-import { buildSorobanRpcServer } from '../stellar/network';
-import { simulateTx, sendWithRetry } from '../stellar/rpc';
+import { Address, nativeToScVal, scValToNative } from '@stellar/stellar-sdk';
+import { invokeContract } from '../stellar/invoke';
 import type { ClientConfig, CreateStreamParams, TxResult } from '../types';
-import { DEFAULT_FEE } from '../constants';
+import { assertStellarAddress, assertPositive, assertValidTimeRange } from '../utils/validate';
+
+export interface CreateStreamResult {
+  streamId: bigint;
+  tx:       TxResult;
+}
 
 export async function createStream(
   config: ClientConfig,
   params: CreateStreamParams,
   signTx: (xdr: string) => Promise<string>,
-): Promise<{ streamId: bigint; tx: TxResult }> {
-  const server   = buildSorobanRpcServer(config.network, config.rpcUrl);
-  const account  = await server.getAccount(params.sender);
-  const contract = new Contract(config.contractId);
+): Promise<CreateStreamResult> {
+  assertStellarAddress(params.sender,    'sender');
+  assertStellarAddress(params.recipient, 'recipient');
+  assertPositive(params.ratePerSecond,   'ratePerSecond');
+  assertValidTimeRange(params.startTime, params.stopTime);
 
-  const tx = new TransactionBuilder(account, { fee: DEFAULT_FEE })
-    .addOperation(contract.call(
-      'create',
-      // args: sender, recipient, token, rate, start, stop
-    ))
-    .setTimeout(30)
-    .build();
+  const { result, tx } = await invokeContract({
+    network:    config.network,
+    rpcUrl:     config.rpcUrl,
+    contractId: config.contractId,
+    method:     'create',
+    args: [
+      Address.fromString(params.sender).toScVal(),
+      Address.fromString(params.recipient).toScVal(),
+      Address.fromString(params.token).toScVal(),
+      nativeToScVal(params.ratePerSecond, { type: 'i128' }),
+      nativeToScVal(BigInt(params.startTime), { type: 'u64' }),
+      nativeToScVal(BigInt(params.stopTime),  { type: 'u64' }),
+    ],
+    caller: params.sender,
+    signTx,
+  });
 
-  const simResult = await simulateTx(server, tx);
-  const prepared  = SorobanRpc.assembleTransaction(tx, simResult).build();
-  const signed    = await signTx(prepared.toXDR());
-  const result    = await sendWithRetry(server, signed);
-
-  return {
-    streamId: 0n, // parsed from result.returnValue in production
-    tx: { txHash: result.latestLedger.toString(), ledger: result.latestLedger, success: true },
-  };
+  const streamId = scValToNative(result.returnValue) as bigint;
+  return { streamId, tx };
 }

@@ -1,31 +1,33 @@
-import { Contract, TransactionBuilder, SorobanRpc } from '@stellar/stellar-sdk';
-import { buildSorobanRpcServer } from '../stellar/network';
-import { simulateTx, sendWithRetry } from '../stellar/rpc';
+import { nativeToScVal, scValToNative } from '@stellar/stellar-sdk';
+import { invokeContract } from '../stellar/invoke';
 import type { ClientConfig, TxResult } from '../types';
-import { DEFAULT_FEE } from '../constants';
+import { assertStellarAddress } from '../utils/validate';
+
+export interface ClaimVestingResult {
+  claimed: bigint;
+  tx:      TxResult;
+}
 
 export async function claimVesting(
-  config: ClientConfig,
-  scheduleId: bigint,
+  config:      ClientConfig,
+  scheduleId:  bigint,
   beneficiary: string,
-  signTx: (xdr: string) => Promise<string>,
-): Promise<{ claimed: bigint; tx: TxResult }> {
-  const server   = buildSorobanRpcServer(config.network, config.rpcUrl);
-  const account  = await server.getAccount(beneficiary);
-  const contract = new Contract(config.contractId);
+  signTx:      (xdr: string) => Promise<string>,
+): Promise<ClaimVestingResult> {
+  assertStellarAddress(beneficiary, 'beneficiary');
 
-  const tx = new TransactionBuilder(account, { fee: DEFAULT_FEE })
-    .addOperation(contract.call('claim', /* scheduleId */))
-    .setTimeout(30)
-    .build();
+  const { result, tx } = await invokeContract({
+    network:    config.network,
+    rpcUrl:     config.rpcUrl,
+    contractId: config.contractId,
+    method:     'claim',
+    args: [
+      nativeToScVal(scheduleId, { type: 'u64' }),
+    ],
+    caller: beneficiary,
+    signTx,
+  });
 
-  const sim      = await simulateTx(server, tx);
-  const prepared = SorobanRpc.assembleTransaction(tx, sim).build();
-  const signed   = await signTx(prepared.toXDR());
-  const result   = await sendWithRetry(server, signed);
-
-  return {
-    claimed: 0n,
-    tx: { txHash: result.latestLedger.toString(), ledger: result.latestLedger, success: true },
-  };
+  const claimed = scValToNative(result.returnValue) as bigint;
+  return { claimed, tx };
 }

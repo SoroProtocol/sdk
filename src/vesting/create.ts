@@ -1,30 +1,45 @@
-import { Contract, TransactionBuilder, SorobanRpc } from '@stellar/stellar-sdk';
-import { buildSorobanRpcServer } from '../stellar/network';
-import { simulateTx, sendWithRetry } from '../stellar/rpc';
+import { Address, nativeToScVal, scValToNative } from '@stellar/stellar-sdk';
+import { invokeContract } from '../stellar/invoke';
 import type { ClientConfig, CreateVestingParams, TxResult } from '../types';
-import { DEFAULT_FEE } from '../constants';
+import { assertStellarAddress, assertPositive } from '../utils/validate';
+
+export interface CreateVestingResult {
+  scheduleId: bigint;
+  tx:         TxResult;
+}
 
 export async function createVesting(
   config: ClientConfig,
   params: CreateVestingParams,
   signTx: (xdr: string) => Promise<string>,
-): Promise<{ scheduleId: bigint; tx: TxResult }> {
-  const server   = buildSorobanRpcServer(config.network, config.rpcUrl);
-  const account  = await server.getAccount(params.funder);
-  const contract = new Contract(config.contractId);
+): Promise<CreateVestingResult> {
+  assertStellarAddress(params.funder,      'funder');
+  assertStellarAddress(params.beneficiary, 'beneficiary');
+  assertPositive(params.totalAmount,       'totalAmount');
 
-  const tx = new TransactionBuilder(account, { fee: DEFAULT_FEE })
-    .addOperation(contract.call('create', /* vesting args */))
-    .setTimeout(30)
-    .build();
+  if (params.cliffTime < params.startTime)
+    throw new Error('cliffTime must be >= startTime');
+  if (params.endTime <= params.cliffTime)
+    throw new Error('endTime must be after cliffTime');
 
-  const sim      = await simulateTx(server, tx);
-  const prepared = SorobanRpc.assembleTransaction(tx, sim).build();
-  const signed   = await signTx(prepared.toXDR());
-  const result   = await sendWithRetry(server, signed);
+  const { result, tx } = await invokeContract({
+    network:    config.network,
+    rpcUrl:     config.rpcUrl,
+    contractId: config.contractId,
+    method:     'create',
+    args: [
+      Address.fromString(params.funder).toScVal(),
+      Address.fromString(params.beneficiary).toScVal(),
+      Address.fromString(params.token).toScVal(),
+      nativeToScVal(params.totalAmount, { type: 'i128' }),
+      nativeToScVal(BigInt(params.startTime), { type: 'u64' }),
+      nativeToScVal(BigInt(params.cliffTime), { type: 'u64' }),
+      nativeToScVal(BigInt(params.endTime),   { type: 'u64' }),
+    ],
+    caller: params.funder,
+    signTx,
+  });
 
-  return {
-    scheduleId: 0n,
-    tx: { txHash: result.latestLedger.toString(), ledger: result.latestLedger, success: true },
-  };
+  const scheduleId = scValToNative(result.returnValue) as bigint;
+  return { scheduleId, tx };
 }
