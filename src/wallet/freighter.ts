@@ -40,9 +40,9 @@ export class FreighterConnector implements WalletConnector {
   }
 
   async signTx(xdr: string): Promise<string> {
-    const { network } = await window.freighter!.getNetwork();
+    const { networkPassphrase } = await window.freighter!.getNetwork();
     const { signedTxXdr } = await window.freighter!.signTransaction(xdr, {
-      networkPassphrase: network,
+      networkPassphrase,
     });
     return signedTxXdr;
   }
