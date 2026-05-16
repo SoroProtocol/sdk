@@ -15,6 +15,7 @@ export async function createStream(
 ): Promise<CreateStreamResult> {
   assertStellarAddress(params.sender,    'sender');
   assertStellarAddress(params.recipient, 'recipient');
+  assertStellarAddress(params.token,     'token');
   assertPositive(params.ratePerSecond,   'ratePerSecond');
   assertValidTimeRange(params.startTime, params.stopTime);
 
