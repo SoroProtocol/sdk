@@ -15,6 +15,7 @@ export async function createVesting(
 ): Promise<CreateVestingResult> {
   assertStellarAddress(params.funder,      'funder');
   assertStellarAddress(params.beneficiary, 'beneficiary');
+  assertStellarAddress(params.token,       'token');
   assertPositive(params.totalAmount,       'totalAmount');
 
   if (params.cliffTime < params.startTime)
