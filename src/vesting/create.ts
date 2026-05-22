@@ -32,7 +32,7 @@ export async function createVesting(
       Address.fromString(params.funder).toScVal(),
       Address.fromString(params.beneficiary).toScVal(),
       Address.fromString(params.token).toScVal(),
-      nativeToScVal(params.totalAmount, { type: 'i128' }),
+      nativeToScVal(params.totalAmount, { type: 'u128' }),
       nativeToScVal(BigInt(params.startTime), { type: 'u64' }),
       nativeToScVal(BigInt(params.cliffTime), { type: 'u64' }),
       nativeToScVal(BigInt(params.endTime),   { type: 'u64' }),
