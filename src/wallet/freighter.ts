@@ -35,6 +35,9 @@ export class FreighterConnector implements WalletConnector {
   }
 
   async getAddress(): Promise<string> {
+    if (!this.isInstalled()) {
+      throw SoroProtocolError.validation('wallet', 'Freighter extension not installed');
+    }
     const { address } = await window.freighter!.getAddress();
     return address;
   }
