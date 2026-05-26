@@ -28,3 +28,11 @@ export function assertValidTimeRange(start: number, stop: number): void {
     throw SoroProtocolError.validation('stop_time', `stop_time (${stop}) must be after start_time (${start})`);
   }
 }
+
+const U64_MAX = 2n ** 64n - 1n;
+
+export function assertU64Range(value: bigint, field = 'id'): void {
+  if (value < 0n || value > U64_MAX) {
+    throw SoroProtocolError.validation(field, `value ${value} is out of u64 range [0, ${U64_MAX}]`);
+  }
+}
