@@ -9,9 +9,15 @@ export function stroopsToXlm(stroops: bigint): string {
 
 /** Convert XLM string to stroops bigint. */
 export function xlmToStroops(xlm: string): bigint {
-  const [whole, dec = ''] = xlm.split('.');
-  const padded = dec.padEnd(7, '0').slice(0, 7);
-  return BigInt(whole) * STROOPS_PER_XLM + BigInt(padded);
+  if (!/^-?\d+(\.\d{1,7})?$/.test(xlm)) {
+    throw new RangeError(`xlmToStroops: invalid XLM value "${xlm}"`);
+  }
+  const negative = xlm.startsWith('-');
+  const abs      = negative ? xlm.slice(1) : xlm;
+  const [whole, dec = ''] = abs.split('.');
+  const padded   = dec.padEnd(7, '0').slice(0, 7);
+  const stroops  = BigInt(whole) * STROOPS_PER_XLM + BigInt(padded);
+  return negative ? -stroops : stroops;
 }
 
 /** Format a unix timestamp as a human-readable date string. */
