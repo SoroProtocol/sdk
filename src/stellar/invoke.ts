@@ -2,10 +2,6 @@ import {
   Contract,
   SorobanRpc,
   TransactionBuilder,
-  Networks,
-  nativeToScVal,
-  scValToNative,
-  Address,
   BASE_FEE,
   xdr,
 } from '@stellar/stellar-sdk';
