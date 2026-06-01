@@ -1,4 +1,4 @@
-import { Networks, SorobanRpc } from '@stellar/stellar-sdk';
+import { SorobanRpc } from '@stellar/stellar-sdk';
 import { NETWORK_PASSPHRASES, RPC_URLS } from '../constants';
 import type { Network } from '../types';
 
