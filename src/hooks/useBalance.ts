@@ -16,14 +16,16 @@ export function useStreamBalance(
 ): UseBalanceReturn {
   const [balance,    setBalance]    = useState(0n);
   const [lastUpdate, setLastUpdate] = useState(Date.now());
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const timerRef       = useRef<ReturnType<typeof setInterval> | null>(null);
+  const fetchBalanceRef = useRef(fetchBalance);
+  fetchBalanceRef.current = fetchBalance;
 
   useEffect(() => {
     if (!streamId) return;
 
     const poll = async () => {
       try {
-        const b = await fetchBalance(streamId);
+        const b = await fetchBalanceRef.current(streamId);
         setBalance(b);
         setLastUpdate(Date.now());
       } catch { /* swallow poll errors */ }
@@ -32,7 +34,7 @@ export function useStreamBalance(
     void poll();
     timerRef.current = setInterval(poll, intervalMs);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [streamId, fetchBalance, intervalMs]);
+  }, [streamId, intervalMs]); // fetchBalance excluded via ref to avoid infinite restarts
 
   return { balance, lastUpdate };
 }
