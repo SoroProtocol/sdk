@@ -15,6 +15,7 @@ export async function createStream(
 ): Promise<CreateStreamResult> {
   assertStellarAddress(params.sender,    'sender');
   assertStellarAddress(params.recipient, 'recipient');
+  assertStellarAddress(params.token,     'token');
   assertPositive(params.ratePerSecond,   'ratePerSecond');
   assertValidTimeRange(params.startTime, params.stopTime);
 
@@ -27,7 +28,7 @@ export async function createStream(
       Address.fromString(params.sender).toScVal(),
       Address.fromString(params.recipient).toScVal(),
       Address.fromString(params.token).toScVal(),
-      nativeToScVal(params.ratePerSecond, { type: 'i128' }),
+      nativeToScVal(params.ratePerSecond, { type: 'u128' }),
       nativeToScVal(BigInt(params.startTime), { type: 'u64' }),
       nativeToScVal(BigInt(params.stopTime),  { type: 'u64' }),
     ],

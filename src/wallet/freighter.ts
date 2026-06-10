@@ -35,14 +35,17 @@ export class FreighterConnector implements WalletConnector {
   }
 
   async getAddress(): Promise<string> {
+    if (!this.isInstalled()) {
+      throw SoroProtocolError.validation('wallet', 'Freighter extension not installed');
+    }
     const { address } = await window.freighter!.getAddress();
     return address;
   }
 
   async signTx(xdr: string): Promise<string> {
-    const { network } = await window.freighter!.getNetwork();
+    const { networkPassphrase } = await window.freighter!.getNetwork();
     const { signedTxXdr } = await window.freighter!.signTransaction(xdr, {
-      networkPassphrase: network,
+      networkPassphrase,
     });
     return signedTxXdr;
   }

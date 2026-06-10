@@ -6,6 +6,7 @@ export class SoroProtocolError extends Error {
   ) {
     super(message);
     this.name = 'SoroProtocolError';
+    Object.setPrototypeOf(this, new.target.prototype);
   }
 
   static rpc(msg: string, cause?: unknown) {

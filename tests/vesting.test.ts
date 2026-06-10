@@ -1,5 +1,3 @@
-import { stroopsToXlm } from '../src/utils/format';
-
 describe('vesting schedule helpers', () => {
   it('computes linear vesting correctly', () => {
     const total     = 1_000_000n;

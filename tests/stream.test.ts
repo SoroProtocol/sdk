@@ -30,14 +30,14 @@ describe('format utilities', () => {
 
 describe('validation utilities', () => {
   it('validates Stellar addresses', () => {
-    expect(isStellarAddress('GABC1234567890123456789012345678901234567890123456789012')).toBe(true);
+    expect(isStellarAddress('GAZCPZ46NHZ7RPN4APZLRF45XWRS4CQPTRVJTQZH3HJYDMPFJFXLC3S')).toBe(true);
     expect(isStellarAddress('invalid')).toBe(false);
     expect(isStellarAddress('')).toBe(false);
   });
 
   it('validates contract IDs', () => {
-    expect(isContractId('CABC1234567890123456789012345678901234567890123456789012')).toBe(true);
-    expect(isContractId('GABC1234567890123456789012345678901234567890123456789012')).toBe(false);
+    expect(isContractId('CAZCPZ46NHZ7RPN4APZLRF45XWRS4CQPTRVJTQZH3HJYDMPFJFXLC3S')).toBe(true);
+    expect(isContractId('GAZCPZ46NHZ7RPN4APZLRF45XWRS4CQPTRVJTQZH3HJYDMPFJFXLC3S')).toBe(false);
   });
 
   it('throws on invalid time range', () => {
